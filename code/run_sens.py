@@ -5,7 +5,7 @@ from common import *
 E0 = Econ()
 MI0 = Mining()
 MST = json.load(open(os.path.join(RES, "Mstar_base.json")))
-MGRID = np.arange(0, 201, 20.0)
+MGRID = np.arange(0, 201, 10.0)
 
 
 def best_M(tech, cfg0, econ, mining, hr, P, grid=MGRID):
@@ -17,7 +17,7 @@ def best_M(tech, cfg0, econ, mining, hr, P, grid=MGRID):
     return b
 
 
-def trio(tech, econ, mining, lf=0.80, reopt=True, n_real=5):
+def trio(tech, econ, mining, lf=0.80, reopt=True, n_real=2):
     """LCAI of AI-G, AI-I and AI+BTC-I (mining re-optimised)."""
     hr = hourly_record(tech, lf=lf, n_real=n_real)
     P = paths(mining, tech.life)
@@ -28,18 +28,25 @@ def trio(tech, econ, mining, lf=0.80, reopt=True, n_real=5):
     return dict(lcai_G=g, lcai_I=a, lcai_CI=c["lcai"], M=c.get("M", MST[tech.name]["I"]), d_mining=a - c["lcai"])
 
 
+# ranges of the one-way analysis = bounds of the distributions of Table 1 of the article
+RANGES = {"iPWR": dict(fom=(130, 238), fuel=(11.0, 13.3), t_con=(43, 71), for_=(0.015, 0.06), planned=(10, 28)),
+          "FHR": dict(fom=(130, 290), fuel=(13.0, 30.0), t_con=(43, 84), for_=(0.02, 0.12), planned=(7, 21))}
+
+
 def oneway():
     rows = []
     for tech0 in (ipwr(), fhr()):
         base = trio(tech0, E0, MI0)
         rows.append(dict(tech=tech0.name, param="base", side="base", value=np.nan, **base))
+        rg = RANGES[tech0.name]
         cases = [
             ("Overnight capital cost", "tech", "occ", 6050, 11000),
             ("Real WACC", "econ", "wacc", 0.05, 0.10),
-            ("Fixed O&M", "tech", "fom", 130, 238),
-            ("Fuel cost", "tech", "fuel", tech0.fuel * 0.75, tech0.fuel * 1.5),
-            ("Construction time", "tech", "t_con", 43 / 12, 71 / 12),
-            ("Forced outage rate", "tech", "for_", 0.015, 0.08),
+            ("Fixed O&M", "tech", "fom", *rg["fom"]),
+            ("Fuel cost", "tech", "fuel", *rg["fuel"]),
+            ("Construction time", "tech", "t_con", rg["t_con"][0] / 12, rg["t_con"][1] / 12),
+            ("Forced outage rate", "tech", "for_", *rg["for_"]),
+            ("Planned outage per module", "tech", "planned_days", *rg["planned"]),
             ("Economic life", "tech", "life", 30, 60),
             ("AI load factor", "lf", "lf", 0.65, 0.92),
             ("Frontier netback", "mining", "rbar", 90, 220),
@@ -47,6 +54,10 @@ def oneway():
             ("ASIC capex", "mining", "k_asic", 1.0e6, 2.0e6),
             ("Mining infrastructure capex", "mining", "k_infra", 0.4e6, 1.0e6),
             ("Avoidable share of fuel cost", "tech", "kappa", 0.0, 1.0),
+            ("Import adder", "econ", "tau_g", 5.0, 30.0),
+            ("Export fee", "econ", "tau_x", 1.0, 10.0),
+            ("Standby charge", "econ", "standby", 25.0, 100.0),
+            ("Interconnection cost", "econ", "k_ic", 75.0, 300.0),
         ]
         for label, kind, attr, lo, hi in cases:
             for side, v in (("low", lo), ("high", hi)):
@@ -86,10 +97,10 @@ def occ_wacc_map():
 
 def outlet_map():
     """Value of the mining and export outlets (regime X vs I) as a function of the frontier
-    netback and of the wholesale price level (ERCOT 2017-2020 shape, scaled)."""
+    netback and of the wholesale price level (reference-market prices, scaled)."""
     tech = ipwr()
-    hr = hourly_record(tech, n_real=2)
-    pbar = hr["price"].mean()
+    hr = hourly_record(tech, n_real=1)
+    pbar = wmean(hr, hr["price"])
     cf = std_configs(tech)
     rows = []
     rb = [60, 80, 100, 120, 150, 180, 220, 260, 300]
@@ -119,7 +130,7 @@ def granularity():
             C, c = tech.cap, tech.cap_mod
             a = expected(tech, Config("AI-I", C - c, 0, 0, 0), E0, MI0, hr, P)
             b = best_M(tech, Config("AI+BTC-I", C - c, 0, 0, 0), E0, MI0, hr, P, grid=np.arange(0, 0.5 * C + 1, 0.05 * C))
-            g = expected(tech, Config("AI-G", C, 0, C, C, g_contract=c), E0, MI0, hr, P)
+            g = expected(tech, Config("AI-G", C, 0, C, c, g_contract=c), E0, MI0, hr, P)
             rows.append(dict(tech=tech.name, n=n, cap=C, lcoe=a["lcoe"], lcai_I=a["lcai"], lcai_CI=b["lcai"], M=b["M"],
                              lcai_G=g["lcai"], util_I=a["util"], util_CI=b["util"], E_bak=a["E_bak"] / a["E_ai"]))
             print(rows[-1], flush=True)
@@ -134,7 +145,7 @@ def rampup():
         P = paths(MI0, tech.life)
         C, c = tech.cap, tech.cap_mod
         T = tech.life
-        for regime, p_ai, kw in (("I", C - c, dict()), ("G", C, dict(X=C, G=C, g_contract=c))):
+        for regime, p_ai, kw in (("I", C - c, dict()), ("G", C, dict(X=C, G=c, g_contract=c))):
             for label, ramp in (("none", []), ("3-year", [0.25, 0.50, 0.75]), ("5-year", [0.2, 0.4, 0.6, 0.8, 0.9])):
                 fr = np.ones(T); fr[:len(ramp)] = ramp
                 def run(M1, M2):

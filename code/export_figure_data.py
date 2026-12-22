@@ -80,13 +80,13 @@ def availability_load():
     sh = {"available_MW": lv}
     for tech in (ipwr(), fhr()):
         hr = hourly_record(tech)
-        sh[tech.name] = np.array([(hr["avail"] == v).mean() for v in lv]) * 100
+        sh[tech.name] = np.array([hr["w"][hr["avail"] == v].sum() for v in lv]) / hr["w"].sum() * 100
     pd.DataFrame(sh).to_csv(os.path.join(RES, "figS3_availability_shares.csv"), index=False)
     hr = hourly_record(ipwr())
     n = 14 * 24
     pd.DataFrame({"day": np.arange(n) / 24, "ai_load_MW": 225 * hr["ell"][:n], "contracted_peak_MW": 225.0,
-                  "mean_load_MW": 225 * hr["ell"].mean()}).to_csv(os.path.join(RES, "figS3_ai_load.csv"), index=False)
-    print("figS3 tables written; mean load factor", round(hr["ell"].mean(), 3))
+                  "mean_load_MW": 225 * wmean(hr, hr["ell"])}).to_csv(os.path.join(RES, "figS3_ai_load.csv"), index=False)
+    print("figS3 tables written; mean load factor", round(wmean(hr, hr["ell"]), 3))
 
 
 if __name__ == "__main__":

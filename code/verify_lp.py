@@ -62,9 +62,10 @@ if __name__ == "__main__":
         "islanded N-1, low netback (ERCOT 2018)": dict(market="ERCOT", year="2018", p_ai=225.0, M=110.0, X=0.0, G=0.0, nu0=14.0),
     }
     for name, k in cases.items():
-        hr = hourly_record(tech, market=k["market"], years=[k["year"]], n_real=1)
-        avail, load, price = hr["avail"], k["p_ai"] * hr["ell"], hr["price"]
-        nu = k["nu0"] * hr["intra"]
+        rng = np.random.default_rng(SEED)                 # one simulated year of outages, load and hashprice
+        avail = availability(tech, rng)
+        load, price = k["p_ai"] * ai_profile(rng), MK[k["market"]][k["year"]]
+        nu = k["nu0"] * intra_year_profile(rng)
         args = (avail, load, price, nu, k["M"] * MI.uptime, k["X"], k["G"], tech.c_var, E,
                 k.get("b1_cap", 0.0), k.get("b1_cost", 0.0))
         lp, cf = lp_dispatch(*args), closed_form(*args)

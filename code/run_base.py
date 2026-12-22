@@ -18,7 +18,7 @@ for tech in (ipwr(), fhr()):
     cfgs = std_configs(tech, Mstar[tech.name])
     for name, cfg in cfgs.items():
         o = clean(expected(tech, cfg, E, MI, hr, P))
-        o.update(M=cfg.M, p_ai=cfg.p_ai, avail=hr["avail"].mean() / tech.cap)
+        o.update(M=cfg.M, p_ai=cfg.p_ai, avail=wmean(hr, hr["avail"]) / tech.cap)
         rows.append(o)
     print(tech.name, "done", round(time.time() - t0, 1), "s", Mstar[tech.name])
 

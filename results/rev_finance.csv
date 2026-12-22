@@ -1,0 +1,57 @@
+tech,config,case,lcai,lcoe
+iPWR,AI-G,Base case (no credit),142.20099470611376,123.27599198867462
+iPWR,AI-G,Investment credit 30 % of capital including interest during construction (as in the article),110.17459538149694,96.34600119563824
+iPWR,AI-G,Investment credit 30 % of overnight cost,114.88404993997882,100.3060332496524
+iPWR,AI-G,"Investment credit 30 % of overnight cost, monetised at 90 %",117.61574441659232,102.60302912355462
+iPWR,AI-G,Investment credit 40 % of overnight cost,105.77840168460051,92.649380336645
+iPWR,AI-G,Production credit 30 USD/MWh for 10 years (all generation),124.00972965291805,107.97952998460241
+iPWR,AI-G,Production credit 30 USD/MWh for 10 years (available energy),123.40497149682326,107.47100789285643
+iPWR,AI-G,Refurbishment of 10 % of overnight cost in year 20,144.55406724824246,125.2546165993459
+iPWR,AI-G,Refurbishment of 20 % of overnight cost in year 20,146.90713979037116,127.23324121001717
+iPWR,AI-I,Base case (no credit),187.15678730314252,123.27599198867462
+iPWR,AI-I,Investment credit 30 % of capital including interest during construction (as in the article),144.45492153698683,96.34600119563824
+iPWR,AI-I,Investment credit 30 % of overnight cost,150.73419428162933,100.3060332496524
+iPWR,AI-I,"Investment credit 30 % of overnight cost, monetised at 90 %",154.37645358378063,102.60302912355462
+iPWR,AI-I,Investment credit 40 % of overnight cost,138.59332994112492,92.649380336645
+iPWR,AI-I,Production credit 30 USD/MWh for 10 years (all generation),171.38325515374663,113.32839209027476
+iPWR,AI-I,Production credit 30 USD/MWh for 10 years (available energy),162.09542302408857,107.47100789285643
+iPWR,AI-I,Refurbishment of 10 % of overnight cost in year 20,190.29421735931413,125.2546165993459
+iPWR,AI-I,Refurbishment of 20 % of overnight cost in year 20,193.4316474154857,127.23324121001717
+iPWR,AI+BTC-I,Base case (no credit),173.66609380209994,123.27599198867462
+iPWR,AI+BTC-I,Investment credit 30 % of capital including interest during construction (as in the article),130.96422803594425,96.34600119563824
+iPWR,AI+BTC-I,Investment credit 30 % of overnight cost,137.24350078058671,100.3060332496524
+iPWR,AI+BTC-I,"Investment credit 30 % of overnight cost, monetised at 90 %",140.88576008273805,102.60302912355462
+iPWR,AI+BTC-I,Investment credit 40 % of overnight cost,125.10263644008232,92.649380336645
+iPWR,AI+BTC-I,Production credit 30 USD/MWh for 10 years (all generation),149.7381065770709,108.18577370185116
+iPWR,AI+BTC-I,Production credit 30 USD/MWh for 10 years (available energy),148.604729523046,107.47100789285643
+iPWR,AI+BTC-I,Refurbishment of 10 % of overnight cost in year 20,176.80352385827155,125.2546165993459
+iPWR,AI+BTC-I,Refurbishment of 20 % of overnight cost in year 20,179.94095391444313,127.23324121001717
+iPWR,-,Factor from the start of operation to the investment decision,0.7333720466298672,1.172400486174436
+FHR,AI-G,Base case (no credit),152.888470835644,132.85448376455292
+FHR,AI-G,Investment credit 30 % of capital including interest during construction (as in the article),120.38274074625636,105.3901516288395
+FHR,AI-G,Investment credit 30 % of overnight cost,125.57152606950903,109.77419478390314
+FHR,AI-G,"Investment credit 30 % of overnight cost, monetised at 90 %",128.30322054612253,112.08222368196812
+FHR,AI-G,Investment credit 40 % of overnight cost,116.4658778141307,102.08076512368655
+FHR,AI-G,Production credit 30 USD/MWh for 10 years (all generation),135.39444821835542,118.07365446985094
+FHR,AI-G,Production credit 30 USD/MWh for 10 years (available energy),134.18229787840434,117.04949966873474
+FHR,AI-G,Refurbishment of 10 % of overnight cost in year 20,155.2415433777727,134.84261218556475
+FHR,AI-G,Refurbishment of 20 % of overnight cost in year 20,157.5946159199014,136.83074060657654
+FHR,AI-I,Base case (no credit),198.17813141003327,132.85448376455292
+FHR,AI-I,Investment credit 30 % of capital including interest during construction (as in the article),154.83715795751652,105.3901516288395
+FHR,AI-I,Investment credit 30 % of overnight cost,161.75553838852008,109.77419478390314
+FHR,AI-I,"Investment credit 30 % of overnight cost, monetised at 90 %",165.39779769067138,112.08222368196812
+FHR,AI-I,Investment credit 40 % of overnight cost,149.61467404801567,102.08076512368655
+FHR,AI-I,Production credit 30 USD/MWh for 10 years (all generation),182.41486766320767,122.86561003609425
+FHR,AI-I,Production credit 30 USD/MWh for 10 years (available energy),173.23656746704714,117.04949966873474
+FHR,AI-I,Refurbishment of 10 % of overnight cost in year 20,201.31556146620488,134.84261218556475
+FHR,AI-I,Refurbishment of 20 % of overnight cost in year 20,204.45299152237646,136.83074060657654
+FHR,AI+BTC-I,Base case (no credit),188.12724894716936,132.85448376455292
+FHR,AI+BTC-I,Investment credit 30 % of capital including interest during construction (as in the article),144.7862754946526,105.3901516288395
+FHR,AI+BTC-I,Investment credit 30 % of overnight cost,151.70465592565614,109.77419478390314
+FHR,AI+BTC-I,"Investment credit 30 % of overnight cost, monetised at 90 %",155.34691522780747,112.08222368196812
+FHR,AI+BTC-I,Investment credit 40 % of overnight cost,139.56379158515176,102.08076512368655
+FHR,AI+BTC-I,Production credit 30 USD/MWh for 10 years (all generation),164.39146879556696,117.81358141153878
+FHR,AI+BTC-I,Production credit 30 USD/MWh for 10 years (available energy),163.18568500418323,117.04949966873474
+FHR,AI+BTC-I,Refurbishment of 10 % of overnight cost in year 20,191.26467900334097,134.84261218556475
+FHR,AI+BTC-I,Refurbishment of 20 % of overnight cost in year 20,194.40210905951255,136.83074060657654
+FHR,-,Factor from the start of operation to the investment decision,0.7129861794836683,1.1899474984364007

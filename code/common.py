@@ -22,11 +22,11 @@ def market_years(market, years=None):
     return [MK[market][y] for y in yrs]
 
 
-def hourly_record(tech, market="ERCOT", years=None, lf=0.80, n_real=5, seed=SEED):
+def hourly_record(tech, market="ERCOT", years=None, lf=0.80, n_real=2, seed=SEED):
+    """Base-case hourly record: each price year with n_real realisations of the AI load and of the
+    within-year hashprice profile, and with the exact probabilities of the availability states."""
     rng = np.random.default_rng(seed)
-    hr = make_hourly(tech, market_years(market, years), rng, lf=lf, n_real=n_real)
-    hr["intra"] = intra_year_profile(rng, sd=0.25, years=len(hr["avail"]) // H)
-    return hr
+    return make_hourly(tech, market_years(market, years), rng, lf=lf, n_real=n_real)
 
 
 def paths(mining, T=40, n=N_PATHS, seed=SEED + 1):

@@ -8,6 +8,7 @@ price years) and embedded in a discounted cash-flow model over the plant's econo
 from dataclasses import dataclass, replace, asdict
 import numpy as np
 from scipy.signal import lfilter
+from scipy.stats import binom
 
 H = 8760
 
@@ -33,6 +34,8 @@ class Tech:
     life: int = 40        # economic life, years
     decom_frac: float = 0.10
     kappa: float = 1.0    # share of the fuel cost that is avoided when output is reduced
+    cc_rate: float = 0.0  # common-cause (site-wide) outages per year; 0 = none (base case)
+    cc_mttr: float = 48.0  # mean duration of a common-cause outage, h
 
     @property
     def cap(self):
@@ -76,6 +79,7 @@ class Mining:
     infra_life: int = 20
     intra_sd: float = 0.25       # sd of within-year daily hashprice variation (log)
     r_thr: float = 100.0         # reinvestment threshold on the frontier netback, $/MWh
+    drift: float = 0.0           # logarithmic drift of the long-run frontier netback, 1/yr (0 = stationary)
 
 
 def ipwr():
@@ -91,13 +95,12 @@ def fhr():
 # ----------------------------------------------------------------------------------------------
 # Hourly building blocks
 # ----------------------------------------------------------------------------------------------
-def availability(tech, rng, years=1):
-    """Available capacity (MW) per hour: staggered planned outages (half of the modules per year
-    for a 24-month cycle) plus forced outages (two-state Markov process per module)."""
+def planned_schedule(tech, years=1):
+    """Modules in planned outage, by hour (boolean array, modules x hours): staggered outages, half of
+    the modules per year for a 24-month cycle, in alternating spring and autumn windows."""
     n = tech.n_mod
     T = H * years
-    up = np.ones((n, T), dtype=bool)
-    # planned outages
+    out = np.zeros((n, T), dtype=bool)
     per_year = n * 12.0 / tech.cycle_months          # modules in planned outage each year
     dur = int(round(tech.planned_days * 24))
     k = 0
@@ -108,19 +111,59 @@ def availability(tech, rng, years=1):
             season = j % 2
             slot = j // 2
             start = y * H + (80 if season == 0 else 285) * 24 + slot * dur
-            mod = k % n
-            up[mod, start:start + dur] = False
+            out[k % n, start:start + dur] = True
             k += 1
-    # forced outages
+    return out
+
+
+def availability_states(tech, years=1):
+    """Exact distribution of the available capacity in each hour, as a list of (capacity, probability)
+    pairs of hourly arrays. Planned outages are scheduled; each module that is not in planned outage is
+    in forced outage with probability for_, independently of the others (stationary two-state Markov
+    process), so that the number of modules in forced outage is binomial. Optional common-cause
+    outages (cc_rate per year, mean duration cc_mttr) take the whole plant out. Because the dispatch
+    separates by hour, weighting the hourly dispatch by these probabilities gives the expected flows
+    without sampling error."""
+    n_up = tech.n_mod - planned_schedule(tech, years).sum(axis=0)
+    p_cc = tech.cc_rate * tech.cc_mttr / (H + tech.cc_rate * tech.cc_mttr)
+    out = []
+    for k in range(tech.n_mod + 1):
+        w = binom.pmf(k, n_up, tech.for_) * (1.0 - p_cc)
+        if w.max() > 0:
+            out.append((np.clip(n_up - k, 0, None) * tech.cap_mod, w))
+    if p_cc > 0:
+        out.append((np.zeros(H * years), np.full(H * years, p_cc)))
+    return out
+
+
+def availability(tech, rng, years=1):
+    """One simulated realisation of the available capacity (MW) per hour: scheduled planned outages
+    plus forced outages (two-state Markov process per module, started in its stationary state) and
+    optional common-cause outages. Used for event statistics and illustrations; the expected flows
+    are computed from availability_states()."""
+    n = tech.n_mod
+    T = H * years
+    up = ~planned_schedule(tech, years)
     if tech.for_ > 0:
         mttf = tech.mttr * (1 - tech.for_) / tech.for_
         for i in range(n):
-            t = rng.exponential(mttf) * rng.random()   # random phase
+            if rng.random() < tech.for_:               # under repair at the start
+                d = rng.exponential(tech.mttr)
+                up[i, :int(min(T, d))] = False
+                t = d + rng.exponential(mttf)
+            else:
+                t = rng.exponential(mttf)
             while t < T:
                 d = rng.exponential(tech.mttr)
                 a, b = int(t), int(min(T, t + d))
                 up[i, a:b] = False
                 t += d + rng.exponential(mttf)
+    if tech.cc_rate > 0:
+        t = rng.exponential(H / tech.cc_rate)
+        while t < T:
+            d = rng.exponential(tech.cc_mttr)
+            up[:, int(t):int(min(T, t + d))] = False
+            t += d + rng.exponential(H / tech.cc_rate)
     return up.sum(axis=0) * tech.cap_mod
 
 
@@ -152,12 +195,13 @@ def intra_year_profile(rng, sd=0.25, years=1):
     return np.repeat(f, 24)
 
 
-def dispatch(avail, load, price, nu, M, X, G, c_var, econ, b1_cap=0.0, b1_cost=0.0, series=False):
+def dispatch(avail, load, price, nu, M, X, G, c_var, econ, b1_cap=0.0, b1_cost=0.0, series=False, w=None):
     """Closed-form optimal hourly dispatch (see SI for the equivalent LP).
     avail, load, price, nu: arrays (MW, MW, $/MWh, $/MWh); M: mining capacity (MW, effective);
     X: export limit (MW); G: import limit for AI shortfalls (MW).
     b1_cap/b1_cost: optional tier-1 firming resource used before grid imports and emergency
-    diesel (on-site gas backup, or curtailment of flexible AI load).
+    generation (on-site gas backup, or curtailment of flexible AI load).
+    w: optional probability weight of each hour (see availability_states).
     Returns dict of energy totals (MWh) and money totals ($) over the simulated horizon."""
     short = np.maximum(load - avail, 0.0)
     b1 = np.minimum(short, b1_cap)
@@ -180,25 +224,30 @@ def dispatch(avail, load, price, nu, M, X, G, c_var, econ, b1_cap=0.0, b1_cost=0
     gen = gen_ai + m + x
     if series:
         return dict(gen_ai=gen_ai, mine=m, export=x, imp=g, backup=b, b1=b1, curtailed=avail - gen)
-    return dict(E_ai=load.sum(), E_ai_nuc=gen_ai.sum(), E_imp=g.sum(), E_bak=b.sum(), E_b1=b1.sum(),
-                E_mine=m.sum(), E_exp=x.sum(), E_gen=gen.sum(), E_avail=avail.sum(),
-                R_mine=(m * nu).sum(), R_exp=(x * px).sum(),
-                C_imp=(g * (price + econ.tau_g)).sum(), C_bak=b.sum() * econ.c_backup,
-                C_b1=b1.sum() * b1_cost, C_var=gen.sum() * c_var, hours=len(avail))
+    tot = (lambda a: float(a.sum())) if w is None else (lambda a: float(np.dot(a, w)))
+    hours = len(avail) if w is None else float(w.sum())
+    return dict(E_ai=tot(load), E_ai_nuc=tot(gen_ai), E_imp=tot(g), E_bak=tot(b), E_b1=tot(b1),
+                E_mine=tot(m), E_exp=tot(x), E_gen=tot(gen), E_avail=tot(avail),
+                R_mine=tot(m * nu), R_exp=tot(x * px),
+                C_imp=tot(g * (price + econ.tau_g)), C_bak=tot(b) * econ.c_backup,
+                C_b1=tot(b1) * b1_cost, C_var=tot(gen) * c_var, hours=hours)
 
 
 # ----------------------------------------------------------------------------------------------
 # Mining netback paths
 # ----------------------------------------------------------------------------------------------
 def frontier_path(rng, T, mining, deterministic=False):
-    """Annual frontier gross netback R^F_y ($/MWh), y = 0..T (stationary log-AR(1))."""
+    """Annual frontier gross netback R^F_y ($/MWh), y = 0..T: log-AR(1) around the long-run
+    median, which is constant in the base case (mining.drift = 0) and changes at the logarithmic
+    rate mining.drift per year otherwise."""
+    trend = np.exp(mining.drift * np.arange(T + 1))
     if deterministic:
-        return np.full(T + 1, mining.rbar * np.exp(0.5 * mining.sigma ** 2 * 0))
+        return mining.rbar * trend
     x = np.empty(T + 1)
     x[0] = rng.normal() * mining.sigma
     for y in range(1, T + 1):
         x[y] = mining.rho * x[y - 1] + np.sqrt(1 - mining.rho ** 2) * mining.sigma * rng.normal()
-    return mining.rbar * np.exp(x)
+    return mining.rbar * np.exp(x) * trend
 
 
 def machine_netback(RF, mining, T):
@@ -258,7 +307,8 @@ def flow_table(tech, cfg, econ, mining, hourly, intra=None):
     avail = hourly["avail"]
     load = cfg.p_ai * hourly["ell"]
     price = hourly["price"] * econ.price_scale
-    yrs = len(avail) / H
+    w = hourly.get("w")
+    yrs = (len(avail) if w is None else w.sum()) / H
     if intra is None:
         intra = hourly.get("intra", np.ones(len(avail)))
     Meff = cfg.M * mining.uptime
@@ -266,7 +316,7 @@ def flow_table(tech, cfg, econ, mining, hourly, intra=None):
     tab = {k: np.empty(len(grid)) for k in FLOW_KEYS}
     for i, nu in enumerate(grid):
         f = dispatch(avail, load, price, nu * intra, Meff, cfg.X, cfg.G, tech.c_var, econ,
-                     cfg.b1_cap, cfg.b1_cost)
+                     cfg.b1_cap, cfg.b1_cost, w=w)
         for k in FLOW_KEYS:
             tab[k][i] = f[k] / yrs
         tab["R_mine"][i] = f["R_mine"] / yrs / nu if nu > 0 else 0.0
@@ -364,22 +414,42 @@ def evaluate(tech, cfg, econ, mining, hourly=None, RF=None, intra=None, table=No
     return out
 
 
-def make_hourly(tech, market_years, rng, lf=0.80, n_real=1):
-    """Concatenate (price year x outage realisation) blocks into one long hourly record."""
-    av, el, pr = [], [], []
-    for p in market_years:
+def expand_states(tech, ell, price, intra, year=0, years=1, scale=1.0):
+    """Hourly record of one year in which every hour appears once for each possible state of the plant,
+    with its probability as weight."""
+    sl = slice(year * H, (year + 1) * H)
+    st = availability_states(tech, years)
+    k = len(st)
+    return dict(avail=np.concatenate([a[sl] for a, _ in st]), w=np.concatenate([w[sl] for _, w in st]) * scale,
+                ell=np.tile(ell, k), price=np.tile(price, k), intra=np.tile(intra, k))
+
+
+def make_hourly(tech, market_years, rng, lf=0.80, n_real=1, intra_sd=0.25):
+    """Hourly record used for the expected annual flows: for each price year, n_real realisations of
+    the AI load and of the within-year hashprice profile, each combined with every availability state
+    of the plant. 'w' holds the probability weights (they sum to 8,760 times the number of price years)."""
+    parts = []
+    ny = len(market_years)
+    for y, p in enumerate(market_years):
         for _ in range(n_real):
-            av.append(availability(tech, rng))
-            el.append(ai_profile(rng, lf=lf))
-            pr.append(p)
-    return dict(avail=np.concatenate(av), ell=np.concatenate(el), price=np.concatenate(pr))
+            ell = ai_profile(rng, lf=lf)
+            intra = intra_year_profile(rng, sd=intra_sd)
+            parts.append(expand_states(tech, ell, p, intra, year=y, years=ny, scale=1.0 / n_real))
+    return {k: np.concatenate([q[k] for q in parts]) for k in ("avail", "w", "ell", "price", "intra")}
+
+
+def wmean(hr, x):
+    """Probability-weighted mean of an hourly quantity of a record built by make_hourly."""
+    return float(np.dot(x, hr["w"]) / hr["w"].sum())
 
 
 def std_configs(tech, M=None):
     """Scenario set for one technology.
     Grid regimes:  I = islanded;  X = export-only (non-firm) interconnection;  G = full grid
-    connection (export + firm backup). AI is sized to N-1 firm capacity whenever firmness must be
-    provided on site (I, X) and to the full plant when the grid provides backup (G).
+    connection (export + firm backup of one module, on which the standby charge is levied; rarer
+    shortfalls beyond one module are covered by the emergency generators, as in regime I). AI is
+    sized to N-1 firm capacity whenever firmness must be provided on site (I, X) and to the full
+    plant when the grid provides backup (G).
     M: dict regime -> mining capacity for the shared (AI+BTC) scenarios."""
     M = M or {}
     C, c = tech.cap, tech.cap_mod
@@ -387,11 +457,11 @@ def std_configs(tech, M=None):
     return {
         "AI-I": Config("AI-I", firm, 0.0, 0.0, 0.0),
         "AI-X": Config("AI-X", firm, 0.0, C, 0.0),
-        "AI-G": Config("AI-G", C, 0.0, C, C, g_contract=c),
+        "AI-G": Config("AI-G", C, 0.0, C, c, g_contract=c),
         "BTC-I": Config("BTC-I", 0.0, C, 0.0, 0.0),
         "BTC-G": Config("BTC-G", 0.0, C, C, 0.0),
         "AI+BTC-I": Config("AI+BTC-I", firm, M.get("I", 0.0), 0.0, 0.0),
         "AI+BTC-X": Config("AI+BTC-X", firm, M.get("X", 0.0), C, 0.0),
-        "AI+BTC-G": Config("AI+BTC-G", C, M.get("G", 0.0), C, C, g_contract=c),
+        "AI+BTC-G": Config("AI+BTC-G", C, M.get("G", 0.0), C, c, g_contract=c),
         "GRID": Config("GRID", 0.0, 0.0, C, 0.0),
     }

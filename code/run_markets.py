@@ -14,7 +14,7 @@ _b = pd.read_csv(os.path.join(RES, "base_results.csv")).query("tech == @tech.nam
 ai_i, c_i = _b.loc["AI-I", "lcai"], _b.loc["AI+BTC-I", "lcai"]
 for market, yrs in MK.items():
     for y, p in yrs.items():
-        hr = hourly_record(tech, market, years=[y], n_real=4, seed=SEED + 7)
+        hr = hourly_record(tech, market, years=[y], n_real=1, seed=SEED + 7)
         res = dict(tech=tech.name, market=market, region=markets.region(market), year=y, **{f"p_{k}": v for k, v in markets.describe(p).items()},
                    lcai_AI_I=ai_i, lcai_C_I=c_i)
         for reg in ("X", "G"):

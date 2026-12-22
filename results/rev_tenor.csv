@@ -1,0 +1,15 @@
+tech,config,case,lcai
+iPWR,AI-G,40-year contract (base case),142.20099470611376
+iPWR,AI-G,"20-year contract, no value afterwards",172.5425930827867
+iPWR,AI-I,40-year contract (base case),187.15678730314252
+iPWR,AI-I,"20-year contract, no value afterwards",227.0774625912529
+iPWR,AI+BTC-I,40-year contract (base case),173.66609380209994
+iPWR,AI+BTC-I,"20-year contract, no value afterwards",213.8340285033332
+iPWR,AI-G,"20-year contract, then merchant sales",165.9701541793229
+FHR,AI-G,40-year contract (base case),152.888470835644
+FHR,AI-G,"20-year contract, no value afterwards",183.64296313981717
+FHR,AI-I,40-year contract (base case),198.17813141003327
+FHR,AI-I,"20-year contract, no value afterwards",238.64933193481065
+FHR,AI+BTC-I,40-year contract (base case),188.12724894716936
+FHR,AI+BTC-I,"20-year contract, no value afterwards",228.82682619388333
+FHR,AI-G,"20-year contract, then merchant sales",179.014357306138

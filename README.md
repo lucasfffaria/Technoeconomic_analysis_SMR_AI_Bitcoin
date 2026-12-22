@@ -7,18 +7,21 @@ This folder holds what is needed to document, check and repeat the results of th
 ## 1. Contents
 
 ```
-Supplementary_Material_1.docx   model formulation, data, verification and additional results
-                                (Sections S1–S7, Tables S1–S13, Figs. S1–S5)
-Supplementary_Material_2.docx   extended background, model description, results and discussion
-                                (Sections S8–S11, Tables S14–S16, Figs. S6–S8)
-README.md                       this file
+Supplementary_Material_1_revised.docx   model formulation, data, verification and additional results
+                                        (Sections S1–S7, Tables S1–S13, Figs. S1–S5)
+Supplementary_Material_2_revised.docx   extended background, model description, results and discussion,
+                                        and the analyses added in the revision of the article
+                                        (Sections S8–S14, Tables S14–S29, Figs. S6–S8)
+README.md                               this file
 code/                           model and analysis scripts (Python)
 data/raw/                       input data: hourly electricity prices and daily Bitcoin network data
 results/                        result files of all analyses (CSV, JSON)
 lean/                           Lean 4 formalisation of the hourly dispatch
 ```
 
-Supplementary Material 1 covers the model formulation (S1), parameters and probability distributions (S2), the electricity price data (S3), the calibration of the mining model (S4), verification (S5, with the formal verification in S5.1), additional results (S6) and reproducibility (S7). Supplementary Material 2 continues the numbering with the background (S8), the extended description of the model (S9), the results that the article summarises (S10) and the extended discussion (S11). In the tables below, section, table and figure numbers without the prefix S refer to the article.
+Supplementary Material 1 covers the model formulation (S1), parameters and probability distributions (S2), the electricity price data (S3), the calibration of the mining model (S4), verification (S5, with the formal verification in S5.1), additional results (S6) and reproducibility (S7). Supplementary Material 2 continues the numbering with the background (S8), the extended description of the model (S9), the results that the article summarises (S10), the extended discussion (S11) and the analyses added in the revision of the article: reliability of supply (S12), statistics of mining revenue, drift and stress tests (S13) and further sensitivities (S14). In the tables below, section, table and figure numbers without the prefix S refer to the revised article.
+
+**Version.** This is the version of the revised article (first revision). It differs from the version of the first submission in two points of the model, described in Section S1.1 and S1.2 of Supplementary Material 1: the expected flows are computed exactly over the availability states of the plant instead of from a simulated outage record, and in regime G imports are limited to the contracted backup of one module. The base-case results of the first submission are kept in `results/base_results_submitted.csv` for comparison.
 
 ## 2. Code
 
@@ -26,21 +29,23 @@ All scripts are run from `code/`. They read `data/raw/` and `results/` and write
 
 | File | Purpose | Article and supplement |
 |---|---|---|
-| `model.py` | Parameters of the two reactors, of the economy and of mining (`Tech`, `Econ`, `Mining`, `ipwr()`, `fhr()`); availability and AI-load generators; hourly dispatch; mining netback process; life-cycle evaluation | Sections 2.1–2.7; S1; Tables 1, S1 |
+| `model.py` | Parameters of the two reactors, of the economy and of mining (`Tech`, `Econ`, `Mining`, `ipwr()`, `fhr()`); availability states of the plant and AI-load generator; hourly dispatch; mining netback process; life-cycle evaluation | Sections 2.1–2.7; S1; Tables 2, 3, S1 |
 | `markets.py` | Loads the hourly price series, converts them to 2025 USD and defines the market-years; run as a script it writes `results/market_stats.csv` | Section 2.8; S3; Table S3 |
 | `prepare_prices.py` | Converts the files downloaded from ERCOT, CCEE and Ember into the compact hourly tables of `data/raw/` | S3 |
 | `common.py` | Shared helpers: hourly records, netback paths, expectation over paths, optimisation of mining capacity, random seeds | Section 2.4 |
-| `run_base.py` | Base case: all scenarios for both reactors | Sections 3.1–3.3; Table 2; Fig. 3; Fig. S4; Tables S14, S16 |
-| `run_firming.py` | Alternative ways of firming an off-grid campus | Section 3.4; Figs. 3, 4 |
+| `run_base.py` | Base case: all scenarios for both reactors | Sections 3.1–3.3; Tables 5, 6; Fig. 3; Fig. S4; Tables S14, S16 |
+| `run_firming.py` | Alternative ways of firming an off-grid campus | Section 3.4; Figs. 3, 4; Table A.1 |
 | `run_markets.py` | Export and mining outlets in 374 market-years | Section 3.5; Fig. 5; Tables S6, S7 |
-| `run_sens.py` | Deterministic sensitivities, two-way maps and design variants (one function per analysis; see "Repeating the analyses" below) | Sections 3.6, 3.8; Figs. 6, 7; Figs. S7, S8; Tables S5, S8–S12, S15 |
-| `run_mc.py` | Monte Carlo propagation of uncertainty | Section 3.7; Fig. 8; Fig. S5; Table S13 |
+| `run_sens.py` | Deterministic sensitivities, two-way maps and design variants (one function per analysis; see "Repeating the analyses" below) | Sections 3.6, 3.8, 3.9; Figs. 6, 7; Figs. S7, S8; Tables S5, S8–S12, S15 |
+| `run_mc.py` | Monte Carlo propagation of uncertainty, with independent or correlated inputs | Section 3.7; Fig. 8; Fig. S5; Tables S13, S26 |
+| `run_revision.py` | Analyses added in the revision (one function per analysis): comparators, contract term, reliability, avoidable fuel cost, size of the AI campus, other interruptible loads, grid parameters, tax credits and refurbishment, drift and dispersion of the netback, staged construction | Sections 3.1, 3.3, 3.4, 3.6–3.9; Fig. 9; Tables 5, 6; S12–S14; Tables S17, S18, S20–S29 |
+| `netback_stats.py` | Annual statistics, trends, stationarity tests and autoregressive estimates of the frontier netback (needs `statsmodels`) | Section 2.4; Table 4; S13; Table S19 |
 | `verify_lp.py` | Compares the closed-form dispatch with the linear programme solved with HiGHS | S5 |
 | `export_figure_data.py` | Writes the series plotted in Figs. 2, S1, S2, S3 and S6 | Table S4 |
-| `facts.py` | Collects in `results/facts.json` the numbers quoted in the text of the article and of the supplementary documents | – |
+| `facts.py` | Collects in `results/facts.json` the numbers quoted in the text of the article and of the supplementary documents, and the tables of the article that are generated from the result files (Tables 4, 5, 6, A.1 and A.2) | – |
 | `requirements.txt` | Python packages required | – |
 
-Parameter values are defined in `model.py` (data classes `Tech`, `Econ` and `Mining`) and listed in Table 1 of the article and in Tables S1, S2 and S14. The input distributions of the Monte Carlo analysis are in `run_mc.py` (Table S2). Exchange rates and the consumer price index used to convert prices are constants in `markets.py` (Section S3).
+Parameter values are defined in `model.py` (data classes `Tech`, `Econ` and `Mining`) and listed in Tables 2 and 3 of the article and in Tables S1, S2 and S14. The input distributions of the Monte Carlo analysis are in `run_mc.py` (Table S2). Exchange rates and the consumer price index used to convert prices are constants in `markets.py` (Section S3).
 
 ## 3. Data
 
@@ -68,11 +73,12 @@ Every number, table and figure of the article and of the supplementary documents
 
 | File | Written by | Used in |
 |---|---|---|
-| `base_results.csv` | `run_base.py` | Table 2; Fig. 3; Tables S14 and S16 |
+| `base_results.csv` | `run_base.py` | Tables 5, 6, A.1 and A.2; Fig. 3; Tables S14 and S16 |
+| `base_results_submitted.csv` | – (copy of `base_results.csv` of the first submission) | comparison of the two versions |
 | `base_M_curves.csv` | `run_base.py` | Fig. S4 |
-| `Mstar_base.json` | `run_base.py` | Tables 2 and S14 (optimal mining capacity); read by the other analysis scripts |
+| `Mstar_base.json` | `run_base.py` | Tables 5 and S14 (optimal mining capacity); read by the other analysis scripts |
 | `firming.csv` | `run_firming.py` | Fig. 4 |
-| `firming_flex_sweep.csv` | `run_firming.py` | Figs. 3 and 4 |
+| `firming_flex_sweep.csv` | `run_firming.py` | Figs. 3 and 4; Table A.1 |
 | `markets_iPWR.csv`, `markets_FHR.csv` | `run_markets.py iPWR`, `run_markets.py FHR` | Fig. 5; Tables S6 and S7 |
 | `market_stats.csv` | `markets.py` | Table S3; Fig. S7 |
 | `sens_oneway.csv` | `run_sens.py oneway` | Fig. 6; Table S8 |
@@ -86,9 +92,24 @@ Every number, table and figure of the article and of the supplementary documents
 | `mining_policy.csv` | `run_sens.py mining_policy` | Table S5 |
 | `stress.csv` | `run_sens.py stress` | Table S9 |
 | `threshold_check.csv` | `run_sens.py threshold_check` | Section S4 |
-| `mc.csv` | `run_mc.py 5000` | Fig. 8; Fig. S5; Table S13 |
+| `mc.csv` | `run_mc.py 5000` | Fig. 8; Fig. S5; Tables S13 and S26 |
+| `mc_corr.csv` | `run_mc.py 5000 corr` | Section 3.7; Table S26 |
+| `netback_annual.csv` | `netback_stats.py` | Table 4 |
+| `netback_trend.csv`, `netback_tests.csv`, `netback_ar1.csv` | `netback_stats.py` | Section 2.4; Table S19 |
+| `rev_comparators.csv`, `rev_comparators_markets.csv` | `run_revision.py comparators` | Section 3.1; Table 5; Fig. 3 (supply from the grid alone) |
+| `rev_real_nominal.csv`, `rev_tenor.csv` | `run_revision.py tenor` | Section 3.1; Table S25 |
+| `rev_emergency.csv`, `rev_emergency_events.csv`, `rev_availability.csv` | `run_revision.py reliability` | Section 3.1; Table 6; Section S5; Table S17 |
+| `rev_commoncause.csv`, `rev_availgrowth.csv` | `run_revision.py reliability` | Section 3.9; Table S18 |
+| `rev_fuel.csv` | `run_revision.py fuel` | Section 3.3; Table S23 |
+| `rev_ai_peak.csv` | `run_revision.py ai_peak` | Section 3.8; Fig. 9; Table S28 |
+| `rev_altloads.csv`, `rev_altloads_map.csv` | `run_revision.py alt_loads` | Section 3.4; Table S27 |
+| `rev_grid_params.csv` | `run_revision.py grid_params` | Section 3.6; Table S24 |
+| `rev_finance.csv` | `run_revision.py finance` | Sections 2.7 and 3.6; Table S25 |
+| `rev_drift.csv`, `rev_sigma_rho.csv`, `rev_stress.csv` | `run_revision.py drift` | Sections 3.3, 3.6 and 3.7; Tables S20–S22 |
+| `rev_drift_uncertain.csv` | `run_revision.py drift_uncertain` | Mining credit with the drift of the netback as the only uncertain input (Section 3.7; Section S13.2) |
+| `rev_staged.csv` | `run_revision.py staged` | Section 3.9; Table S29 |
 | `verify_lp.json` | `verify_lp.py` | Section S5 |
-| `hashprice_frontier.csv` | `export_figure_data.py` | Fig. 2; Fig. S2; Table S4 |
+| `hashprice_frontier.csv` | `export_figure_data.py` | Fig. 2; Fig. S2; Table S4; read by `netback_stats.py` |
 | `fig04_dispatch_series.csv` | `export_figure_data.py` | Fig. S6 |
 | `figS1_price_series.csv` | `export_figure_data.py` | Fig. S1 |
 | `figS3_availability_shares.csv`, `figS3_ai_load.csv` | `export_figure_data.py` | Fig. S3 |
@@ -98,7 +119,7 @@ Fig. 1 is a schematic and uses no result file. Units are MW, MWh and constant 20
 
 ## 5. Repeating the analyses
 
-**Software.** The results were produced with Python 3.13.18, NumPy 2.5.3, SciPy 1.18.1 and pandas 3.0.5. `openpyxl` is needed only by `prepare_prices.py`. To install the packages:
+**Software.** The results were produced with Python 3.13.18, NumPy 2.5.3, SciPy 1.18.1 and pandas 3.0.5. `statsmodels` 0.15.0 is needed only by `netback_stats.py` and `openpyxl` only by `prepare_prices.py`. To install the packages:
 
 ```
 pip install -r code/requirements.txt
@@ -114,14 +135,17 @@ python run_markets.py iPWR
 python run_markets.py FHR
 python run_sens.py oneway occ_wacc_map outlet_map granularity rampup breakeven_btc policy export_cap mining_policy stress threshold_check
 python run_mc.py 5000
+python run_mc.py 5000 corr
 python verify_lp.py
 python export_figure_data.py
+python netback_stats.py
+python run_revision.py
 python facts.py
 ```
 
-`run_markets.py` takes the reactor as argument and writes `markets_iPWR.csv` or `markets_FHR.csv`. `run_sens.py` runs the analyses named on the command line, so that any of them can be repeated alone. `run_mc.py` takes the number of draws and uses two processes.
+`run_markets.py` takes the reactor as argument and writes `markets_iPWR.csv` or `markets_FHR.csv`. `run_sens.py` runs the analyses named on the command line, so that any of them can be repeated alone. `run_mc.py` takes the number of draws and, optionally, the word `corr` for the variant with correlated inputs (written to `mc_corr.csv`); it uses two processes. `run_revision.py` runs all its analyses, or those named on the command line (`comparators`, `tenor`, `reliability`, `fuel`, `ai_peak`, `alt_loads`, `grid_params`, `finance`, `drift`, `staged`); `comparators` reads the result files of `run_markets.py`, and `netback_stats.py` reads `hashprice_frontier.csv`, written by `export_figure_data.py`.
 
-**Running time.** On a two-core machine the whole sequence takes about 55 minutes: `run_markets.py` about 13 minutes for each reactor, `run_sens.py` about 15 minutes in total (`oneway` 4 minutes, `rampup` and `outlet_map` 3 minutes each, the other analyses about a minute or less), `run_mc.py 5000` about 8 minutes, `run_firming.py` 3 minutes, `run_base.py` under 2 minutes and the remaining scripts a few seconds each.
+**Running time.** The exact treatment of the availability states makes the revised model several times slower than the submitted one. On a two-core machine the whole sequence takes of the order of five hours. The times that follow were measured with two or three scripts running at the same time, so that they are upper bounds for a script run alone: `run_markets.py` about one hour for each reactor; `run_sens.py` about 85 minutes in total (`oneway` 32 minutes, `outlet_map` 22 minutes, `rampup` 16 minutes, `granularity` 7 minutes, the other analyses a few minutes or less); `run_mc.py 5000` between 40 and 65 minutes for each of the two runs; `run_revision.py` about 100 minutes in total (`drift` and `alt_loads` about 33 minutes each, `fuel`, `grid_params`, `finance`, `ai_peak` and `staged` 11–13 minutes each, `reliability` 2–3 minutes, `drift_uncertain` 2 minutes, the others a few seconds); `run_firming.py`, `run_base.py`, `netback_stats.py` and the remaining scripts a few minutes or less each.
 
 **Exactness.** Random seeds are fixed (`common.py`, `run_mc.py`), so that a rerun with the versions above returns the same files. With other versions of the libraries, differences in the last digits are possible.
 
