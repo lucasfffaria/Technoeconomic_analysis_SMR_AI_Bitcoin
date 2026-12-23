@@ -7,12 +7,12 @@ This folder holds what is needed to document, check and repeat the results of th
 ## 1. Contents
 
 ```
-Supplementary_Material_1_revised.docx   model formulation, data, verification and additional results
-                                        (Sections S1–S7, Tables S1–S13, Figs. S1–S5)
-Supplementary_Material_2_revised.docx   extended background, model description, results and discussion,
-                                        and the analyses added in the revision of the article
-                                        (Sections S8–S14, Tables S14–S29, Figs. S6–S8)
-README.md                               this file
+Supplementary Material 1.pdf    model formulation, data, verification and additional results
+                                (Sections S1–S7, Tables S1–S13, Figs. S1–S5)
+Supplementary Material 2.pdf    extended background, model description, results and discussion,
+                                and the analyses added in the revision of the article
+                                (Sections S8–S14, Tables S14–S29, Figs. S6–S8)
+README.md                       this file
 code/                           model and analysis scripts (Python)
 data/raw/                       input data: hourly electricity prices and daily Bitcoin network data
 results/                        result files of all analyses (CSV, JSON)
